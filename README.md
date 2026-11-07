@@ -1,4 +1,4 @@
-# Vakilat for AI assistants
+# Vakilat for AI
 
 Vakilat's tools let the AI assistant you already use search, read and check the judgments of
 the Supreme Court of India. The assistant writes the answer; the tools give it the Court's own
