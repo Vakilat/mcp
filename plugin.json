@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "vakilat",
-  "version": "1.0.0",
-  "description": "Search, read and check Supreme Court of India judgments from 1950, with the Court's own paragraph numbers, word-for-word quote checks, later citing judgments and the IPC to BNS, CrPC to BNSS and Evidence Act to BSA table.",
+  "version": "1.1.0",
+  "description": "Search, read and check Supreme Court of India judgments from 1950, with the Court's own paragraph numbers, word-for-word quote checks, a check of every citation in your own draft, later citing judgments and the IPC to BNS, CrPC to BNSS and Evidence Act to BSA table.",
   "author": {
     "name": "NESTCLIP PRIVATE LIMITED",
     "email": "hello@vakilat.io",
