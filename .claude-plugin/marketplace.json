@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "vakilat",
-      "source": "./claude",
+      "source": "./",
       "description": "Search, read and check Supreme Court of India judgments from 1950 with the Vakilat tools.",
       "category": "legal"
     }
