@@ -6,7 +6,8 @@ words, paragraph numbers and links to check them.
 
 This repository holds the Vakilat plugin: one skill, `skills/vakilat/SKILL.md`, that tells the
 assistant when and how to use the tools, and the address of Vakilat's remote MCP server,
-`https://api.vakilat.io/mcp`.
+`https://api.vakilat.io/mcp`. The plugin for Claude is in the [`claude`](claude) folder, with
+its own copy of the skill; the files at the top of the repository are the plugin for ChatGPT.
 
 ## What it contains
 
