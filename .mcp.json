@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "vakilat": {
-      "type": "http",
-      "url": "https://api.vakilat.io/mcp"
-    }
-  }
-}

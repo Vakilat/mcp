@@ -96,5 +96,5 @@ a security issue privately to security@vakilat.io.
 
 ## License
 
-The files in this repository are under the MIT License. See [LICENSE](LICENSE). The Vakilat
+The files in this repository are under the MIT License. See [LICENSE](LICENSE.md). The Vakilat
 service and its data are covered by the [terms](https://www.vakilat.io/terms).
