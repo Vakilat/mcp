@@ -1,0 +1,171 @@
+name: Claude plugin
+description: >-
+  Builds the Claude manifests from release/listing.json and checks them, the repository's file
+  types, the skill, the README tool table and the README sections the ChatGPT zip reuses.
+inputs:
+  tag:
+    description: The release tag, which must be v plus the version
+    default: ""
+  base-ref:
+    description: The ref this change lands on, for the name and version checks
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Check the Claude plugin
+      shell: bash
+      env:
+        MODE: check
+        TAG: ${{ inputs.tag }}
+        BASE_REF: ${{ inputs.base-ref }}
+      run: |
+        node --input-type=module - <<'NODE'
+        import { execFileSync } from "node:child_process";
+        import fs from "node:fs";
+
+        const mode = process.env.MODE || "check";
+        const tag = process.env.TAG || "";
+        const failures = [];
+        const fail = (message) => failures.push(message);
+        const read = (file) => fs.readFileSync(file, "utf8");
+        const src = JSON.parse(read("release/listing.json"));
+        const gpt = src.chatgpt;
+        const tools = [...src.tools.supremeCourt, ...src.tools.highCourts];
+
+        const inline = (json) =>
+          json.replace(/\[\n\s+("[^"\n]*",\n\s+)*"[^"\n]*"\n\s+\]/g, (block) =>
+            `[${block.slice(1, -1).trim().split(/,\n\s+/).join(", ")}]`,
+          );
+        const pretty = (value) => `${JSON.stringify(value, null, 2)}\n`;
+
+        const claudePlugin = inline(
+          pretty({
+            name: src.name,
+            displayName: src.claude.displayName,
+            version: src.version,
+            description: src.claude.description,
+            author: src.author,
+            homepage: src.homepage,
+            repository: src.repository,
+            license: src.license,
+            keywords: src.keywords,
+            icon: src.claude.icon,
+            documentationUrl: src.claude.documentationUrl,
+            supportUrl: src.claude.supportUrl,
+            privacyPolicyUrl: src.claude.privacyPolicyUrl,
+            termsOfServiceUrl: src.claude.termsOfServiceUrl,
+            mcpServers: { [src.name]: { type: "http", url: src.server.url } },
+          }),
+        );
+        const claudeMarketplace = pretty({
+          name: src.name,
+          description: src.claude.marketplaceDescription,
+          owner: src.author,
+          plugins: [
+            {
+              name: src.name,
+              source: "./",
+              description: src.claude.oneLiner,
+              category: src.claude.category,
+            },
+          ],
+        });
+
+        for (const [file, body] of [
+          [".claude-plugin/plugin.json", claudePlugin],
+          [".claude-plugin/marketplace.json", claudeMarketplace],
+        ]) {
+          if (mode === "write") fs.writeFileSync(file, body);
+          else if (read(file) !== body)
+            fail(`${file} differs from release/listing.json; run the generator in write mode`);
+        }
+
+        const baseRef = process.env.BASE_REF || "";
+        if (baseRef) {
+          const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
+          const was = JSON.parse(git("show", `${baseRef}:.claude-plugin/plugin.json`));
+          const who = (p) => JSON.stringify([p.name, p.displayName, p.author.name]);
+          if (who(was) !== who(JSON.parse(claudePlugin)))
+            fail("name, displayName or author changed: rename the live listing in the directory first");
+          const shipped = [".claude-plugin", "skills", "README.md", "LICENSE.md"];
+          const changed = git("diff", "--name-only", baseRef, "--", ...shipped).trim();
+          if (changed && was.version === src.version)
+            fail(`plugin files changed (${changed.split("\n").join(", ")}) without a new version`);
+        }
+        const semver = /^\d+\.\d+\.\d+$/;
+        if (!semver.test(src.version)) fail(`version ${src.version} is not x.y.z`);
+        if (tag && tag !== `v${src.version}`) fail(`tag ${tag} does not match version ${src.version}`);
+        if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(src.name) || src.name.length > 64) fail("bad plugin name");
+
+        const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" }).trim().split("\n");
+        const accepted = /\.(md|txt|json|ya?ml|png|jpe?g|gif|webp)$/i;
+        if (tracked.length > 512) fail(`${tracked.length} files; the directory takes 512`);
+        for (const file of tracked) {
+          if (!accepted.test(file)) fail(`${file}: the Claude directory refused this file type before`);
+          if (/^(plugin\.json|mcp\.json|\.mcp\.json|assets\/)/.test(file))
+            fail(`${file}: ChatGPT files at the root were refused by the Claude directory`);
+          if (!/\.(png|jpe?g|gif|webp)$/i.test(file) && fs.statSync(file).size >= 256 * 1024)
+            fail(`${file} is 256 KiB or more`);
+        }
+
+        const skill = read("skills/vakilat/SKILL.md");
+        const front = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(skill);
+        if (!front || front[1] !== "vakilat") fail("SKILL.md front matter name must be vakilat");
+        else if (front[2].length > 1024) fail("SKILL.md description is over 1,024 characters");
+        const readme = read("README.md");
+        if (readme.replace(/```[\s\S]*?```/g, "").split(/\s+/).length < 40) fail("README under 40 words");
+
+        const tableTools = [...readme.matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]);
+        if (tableTools.join() !== tools.join()) fail(`README tool table ${tableTools} != ${tools}`);
+        for (const tool of tools) if (!skill.includes(`\`${tool}\``)) fail(`SKILL.md never names ${tool}`);
+        const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+          "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
+          "eighteen", "nineteen", "twenty"];
+        const counted = /All (\w+) tools only read: (\w+) for the Supreme Court and (\w+) for the High/.exec(readme);
+        const expected = [tools.length, src.tools.supremeCourt.length, src.tools.highCourts.length];
+        if (!counted || counted.slice(1).join() !== expected.map((n) => words[n]).join())
+          fail(`README tool counts must read ${expected.map((n) => words[n]).join("/")}`);
+
+        const sections = (text) =>
+          Object.fromEntries(
+            text.split(/\n(?=## )/).map((part) => [part.split("\n")[0].replace(/^## /, ""), part]),
+          );
+        const claudeSections = sections(readme);
+        const intro = /\n\nThis repository holds the Vakilat plugin for Claude[\s\S]*?\n\n/;
+        if (!intro.test(readme)) fail("README intro paragraph for Claude not found");
+        let gptReadme = readme.replace(intro, `\n\n${gpt.readme.intro.join("\n")}\n\n`);
+        for (const section of gpt.readme.sections) {
+          const old = claudeSections[section.replaces];
+          if (!old) {
+            fail(`README has no section "${section.replaces}"`);
+            continue;
+          }
+          const body = `## ${section.heading}\n\n${section.body.join("\n")}\n`;
+          gptReadme = gptReadme.replace(old.replace(/\n*$/, "\n"), body);
+        }
+
+        const banned =
+          /₹|\bRs\.?\s*\d|\bINR\b|\bGST\b|\bpric(e|es|ed|ing)\b|\bplans?\b|\bsubscri\w*|\bupgrad\w*|\bcheckout\b|\btrials?\b|\bdiscount\w*|\bpromo\w*|\bpaid\b|\/billing\b/i;
+        const bullets = (text) => text.split(/\n(?=- )/).filter((b) => b.startsWith("- ")).map((b) => b.trim());
+        for (const section of gpt.readme.sections) {
+          const kept = bullets(section.body.join("\n"));
+          for (const bullet of bullets(claudeSections[section.replaces] ?? ""))
+            if (!banned.test(bullet) && !kept.includes(bullet))
+              fail(`ChatGPT README section "${section.heading}" lost or changed: ${bullet.slice(0, 60)}`);
+        }
+        for (const match of gptReadme.match(new RegExp(banned.source, "gi")) ?? [])
+          fail(`ChatGPT README carries "${match}"`);
+        if (banned.test(skill)) fail(`SKILL.md carries "${banned.exec(skill)[0]}", shown in ChatGPT`);
+
+        fs.rmSync("dist", { recursive: true, force: true });
+        fs.mkdirSync("dist/chatgpt/skills/vakilat", { recursive: true });
+        fs.mkdirSync("dist/chatgpt/assets");
+        fs.writeFileSync("dist/chatgpt/README.md", gptReadme);
+        fs.copyFileSync("skills/vakilat/SKILL.md", "dist/chatgpt/skills/vakilat/SKILL.md");
+        fs.copyFileSync("LICENSE.md", "dist/chatgpt/LICENSE.md");
+        fs.copyFileSync(src.claude.icon, "dist/chatgpt/assets/logo.png");
+
+        for (const message of failures) console.error(`::error::${message}`);
+        if (failures.length > 0) process.exit(1);
+        console.log(`Claude plugin ${src.version}: manifests match release/listing.json, checks pass`);
+        NODE

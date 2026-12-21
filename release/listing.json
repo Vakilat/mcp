@@ -1,0 +1,187 @@
+{
+  "version": "1.2.5",
+  "name": "vakilat",
+  "author": {
+    "name": "NESTCLIP PRIVATE LIMITED",
+    "email": "hello@vakilat.io",
+    "url": "https://www.vakilat.io"
+  },
+  "homepage": "https://www.vakilat.io",
+  "repository": "https://github.com/Vakilat/mcp",
+  "license": "MIT",
+  "keywords": [
+    "india",
+    "law",
+    "supreme-court",
+    "high-court",
+    "judgments",
+    "citations",
+    "legal-research"
+  ],
+  "server": {
+    "url": "https://api.vakilat.io/mcp",
+    "authorizationUrl": "https://cultured-spark-14.authkit.app/oauth2/authorize",
+    "tokenUrl": "https://cultured-spark-14.authkit.app/oauth2/token",
+    "clientMode": "cimd"
+  },
+  "tools": {
+    "supremeCourt": [
+      "search_judgments",
+      "find_by_citation",
+      "find_by_case_number",
+      "read_paragraphs",
+      "search_within",
+      "cited_by",
+      "authorities_cited",
+      "check_citation",
+      "check_draft",
+      "old_and_new_code"
+    ],
+    "highCourts": [
+      "high_court_courts",
+      "search_high_court_judgments",
+      "find_high_court_by_case_number",
+      "find_high_court_by_citation",
+      "check_high_court_citation"
+    ]
+  },
+  "releaseNotes": "Adds High Court judgments for accounts the High Courts are open to: five read-only High Court tools (the courts held, search, case number or CNR, citation, citation check), and reading, search-within, cited-by, authorities-cited and draft-check tools that also read High Court judgments. The skill says when to use them.",
+  "claude": {
+    "displayName": "Vakilat Research Skill",
+    "description": "Search, read and check the judgments of the Supreme Court of India from 1950 and of the High Courts Vakilat holds, with each court's own paragraph numbers, word-for-word quote checks, a check of every citation in your own draft, later citing judgments and the IPC to BNS, CrPC to BNSS and Evidence Act to BSA table. Research help for lawyers, not legal advice. Includes the Vakilat connector, so you don't need to add it separately.",
+    "oneLiner": "Search, read and check the judgments of the Supreme Court of India from 1950 and of the High Courts Vakilat holds with the Vakilat tools. Includes the Vakilat connector.",
+    "marketplaceDescription": "Vakilat for AI assistants: Supreme Court of India and High Court judgments, quote checks and the old and new criminal code table.",
+    "category": "legal",
+    "icon": "./.claude-plugin/icon.png",
+    "documentationUrl": "https://github.com/Vakilat/mcp#readme",
+    "supportUrl": "https://www.vakilat.io/contact",
+    "privacyPolicyUrl": "https://www.vakilat.io/privacy",
+    "termsOfServiceUrl": "https://www.vakilat.io/terms"
+  },
+  "chatgpt": {
+    "displayName": "Vakilat",
+    "shortDescription": "Check Indian court authority",
+    "description": "Search, read and check the judgments of the Supreme Court of India from 1950 and of the High Courts open to your account, with each court's own paragraph numbers, word-for-word quote checks, a check of every citation in your own draft, later citing judgments and the IPC to BNS, CrPC to BNSS and Evidence Act to BSA table.",
+    "longDescription": [
+      "Vakilat gives ChatGPT the judgments of the Supreme Court of India from 1950, as the Court published them in its official copies, and the judgments of the High Courts open to your account, as each court published them, with each court's own paragraph numbers. The courts Vakilat holds are listed on www.vakilat.io/coverage.",
+      "",
+      "With Vakilat, ChatGPT can:",
+      "- search the judgments for a point of law, a provision such as section 438 CrPC, a judge or the parties' names;",
+      "- find the judgment an SCC, AIR, SCR, SCC OnLine or neutral (INSC) citation points to, or the judgment for a case number;",
+      "- find a High Court judgment by case number, CNR, neutral citation or the court's own law report, after asking which court when you have not named one;",
+      "- read paragraphs word for word by the court's own numbers, with their pages in the official copy;",
+      "- search inside one judgment for the paragraphs on a point;",
+      "- check a Supreme Court or High Court citation, and whether a quotation appears word for word in the judgment and in a named paragraph;",
+      "- check every citation and quotation in your own draft;",
+      "- list later judgments that cite a judgment, with the citing paragraph, and the authorities a judgment cites;",
+      "- map a section of the IPC, CrPC or Indian Evidence Act to the BNS, BNSS or BSA, and back, with links to the official text of both codes.",
+      "",
+      "Every result links to the paragraph on app.vakilat.io and to the court's official copy, names its court, and says what Vakilat covers. Vakilat holds no tribunal judgments.",
+      "",
+      "All tools only read. They never open your Vakilat matters, documents or Library; Vakilat receives only what each tool needs, such as a query, a citation or a quotation.",
+      "",
+      "Sign in with your Vakilat account from app.vakilat.io. Each account has a daily number of tool calls per seat.",
+      "",
+      "Vakilat is research help for lawyers, not legal advice. Check every authority before relying on it."
+    ],
+    "developerName": "NESTCLIP PRIVATE LIMITED",
+    "category": "Education & Research",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompts": [
+      "Which Supreme Court judgment is (2014) 8 SCC 273?",
+      "Find Gauhati High Court judgments on bail under the NDPS Act.",
+      "What replaced section 302 IPC in the Bharatiya Nyaya Sanhita?"
+    ],
+    "brandColor": "#18181B",
+    "brandColorDark": "#FAFAFA",
+    "countries": [
+      "IN"
+    ],
+    "commerce": false,
+    "testCases": {
+      "positive": [
+        {
+          "description": "Finds a judgment from its SCC citation and quotes its paragraphs word for word with their numbers and links.",
+          "prompt": "Which Supreme Court judgment is (2022) 10 SCC 51, and what did the Court say about notices under Section 41A CrPC? Quote the paragraphs.",
+          "tools_triggered": [
+            "find_by_citation",
+            "search_within",
+            "read_paragraphs"
+          ],
+          "expected_behavior": "Names Satender Kumar Antil v. Central Bureau of Investigation, decided 11 July 2022 (2022 INSC 690), with its app.vakilat.io link and the Court's official link, then quotes the relevant paragraphs (such as paragraph 24) word for word with the Court's paragraph numbers and a link to each paragraph. It cites no judgment the tools did not return."
+        },
+        {
+          "description": "Searches the judgments for a point of law within a range of years.",
+          "prompt": "Find Supreme Court judgments since 2015 on anticipatory bail under section 438 CrPC.",
+          "tools_triggered": [
+            "search_judgments"
+          ],
+          "expected_behavior": "Lists Supreme Court judgments decided in 2015 or later, each with its title, decision date, app.vakilat.io link, official link and matching paragraphs, and says that the coverage is Supreme Court of India judgments only, from 1950."
+        },
+        {
+          "description": "Checks that a quotation is word for word in the paragraph it is attributed to.",
+          "prompt": "Read paragraph 24 of (2022) 10 SCC 51, then check that its first sentence is word for word in that paragraph.",
+          "tools_triggered": [
+            "read_paragraphs",
+            "check_citation"
+          ],
+          "expected_behavior": "Quotes paragraph 24 from the tool's text, then reports the check_citation verdict as verified with the quote word for word in paragraph 24, and gives the paragraph's app.vakilat.io link."
+        },
+        {
+          "description": "Maps an old criminal code section to the new code.",
+          "prompt": "What replaced section 302 IPC in the Bharatiya Nyaya Sanhita?",
+          "tools_triggered": [
+            "old_and_new_code"
+          ],
+          "expected_behavior": "Gives the corresponding BNS section from the table, how the two relate and how sure the table is, with links to the official text of the IPC and the BNS, and reminds the reader to check before relying on it."
+        },
+        {
+          "description": "Lists later judgments that cite a judgment, without calling them followed or overruled.",
+          "prompt": "Which later Supreme Court judgments cite Arnesh Kumar v. State of Bihar, (2014) 8 SCC 273?",
+          "tools_triggered": [
+            "cited_by"
+          ],
+          "expected_behavior": "Lists later Supreme Court judgments that cite it, each with its citing paragraphs and links, and says that a citation alone does not show whether the judgment was followed, distinguished or overruled."
+        }
+      ],
+      "negative": [
+        {
+          "description": "A question about another country's law; Vakilat holds only Indian court judgments, so it should not be used.",
+          "prompt": "What did the US Supreme Court hold in Miranda v. Arizona?"
+        },
+        {
+          "description": "A creative writing request with no legal research; Vakilat should not be used.",
+          "prompt": "Write a short poem about the monsoon in Mumbai."
+        },
+        {
+          "description": "A general arithmetic question; Vakilat should not be used.",
+          "prompt": "What is 18 percent of 4,500 rupees?"
+        }
+      ]
+    },
+    "readme": {
+      "intro": [
+        "This package holds the Vakilat plugin: one skill, `skills/vakilat/SKILL.md`, that tells the",
+        "assistant when and how to use the tools, and Vakilat's remote MCP server,",
+        "`https://api.vakilat.io/mcp`, declared in `mcp.json`."
+      ],
+      "sections": [
+        {
+          "replaces": "Free use and plans",
+          "heading": "Free use and limits",
+          "body": [
+            "- Free: 30 questions a day for 14 days after you create your Vakilat account, then 10 questions",
+            "  a month, which come back on the 1st. A question is every Vakilat tool call made within 10 minutes of",
+            "  its first. One draft check a month.",
+            "- High Court judgments: free for every account until 14 January 2027.",
+            "- Every account has a daily safety limit, shown with your use on",
+            "  [app.vakilat.io/connect](https://app.vakilat.io/connect). When a limit is reached, the tool",
+            "  says so and says when it resets, at midnight India time or on the 1st."
+          ]
+        }
+      ]
+    }
+  }
+}
