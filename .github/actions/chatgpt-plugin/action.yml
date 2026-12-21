@@ -1,0 +1,210 @@
+name: ChatGPT plugin
+description: >-
+  Builds the ChatGPT plugin zip and the listing texts from release/listing.json and the shared
+  skill, README, licence and icon, and checks them against OpenAI's documented limits.
+runs:
+  using: composite
+  steps:
+    - name: Build and check the ChatGPT plugin
+      shell: bash
+      run: |
+        node --input-type=module - <<'NODE'
+        import { execFileSync } from "node:child_process";
+        import { createHash } from "node:crypto";
+        import fs from "node:fs";
+
+        const failures = [];
+        const fail = (message) => failures.push(message);
+        const src = JSON.parse(fs.readFileSync("release/listing.json", "utf8"));
+        const gpt = src.chatgpt;
+        const tools = [...src.tools.supremeCourt, ...src.tools.highCourts];
+        const stage = "dist/chatgpt";
+        const pretty = (value) => `${JSON.stringify(value, null, 2)}\n`;
+        const longDescription = gpt.longDescription.join("\n");
+        const cases = {
+          positive: gpt.testCases.positive.map((test) => ({
+            ...test,
+            tools_triggered: test.tools_triggered.join(", "),
+          })),
+          negative: gpt.testCases.negative,
+        };
+
+        const manifest = {
+          $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+          name: src.name,
+          version: src.version,
+          description: gpt.description,
+          author: src.author,
+          homepage: src.homepage,
+          repository: src.repository,
+          license: src.license,
+          keywords: src.keywords,
+          extensions: {
+            "com.openai": {
+              interface: {
+                displayName: gpt.displayName,
+                shortDescription: gpt.shortDescription,
+                longDescription,
+                developerName: gpt.developerName,
+                category: gpt.category,
+                capabilities: gpt.capabilities,
+                websiteURL: src.homepage,
+                supportURL: src.claude.supportUrl,
+                privacyPolicyURL: src.claude.privacyPolicyUrl,
+                termsOfServiceURL: src.claude.termsOfServiceUrl,
+                defaultPrompt: gpt.defaultPrompts,
+                brandColor: gpt.brandColor,
+                brandColorDark: gpt.brandColorDark,
+                composerIcon: "./assets/logo.png",
+                logo: "./assets/logo.png",
+              },
+              review: { test_cases: cases, commerce: gpt.commerce },
+              publication: { countries: gpt.countries, release_notes: src.releaseNotes },
+            },
+          },
+        };
+        const mcp = {
+          $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+          mcpServers: {
+            [src.name]: {
+              type: "streamable-http",
+              url: src.server.url,
+              extensions: {
+                "com.openai": {
+                  auth: {
+                    type: "oauth",
+                    authorizationUrl: src.server.authorizationUrl,
+                    tokenUrl: src.server.tokenUrl,
+                    client: { mode: src.server.clientMode },
+                  },
+                },
+              },
+            },
+          },
+        };
+        fs.writeFileSync(`${stage}/plugin.json`, pretty(manifest));
+        fs.writeFileSync(`${stage}/mcp.json`, pretty(mcp));
+
+        const oneLine = (text) => !/[\n\r\t]/.test(text) && text.trim().length > 0;
+        const limit = (label, text, max, single = true) => {
+          if (typeof text !== "string" || text.trim() === "") fail(`${label} is empty`);
+          else if (text.length > max) fail(`${label} is ${text.length} characters; the limit is ${max}`);
+          else if (single && !oneLine(text)) fail(`${label} must be one line`);
+        };
+        const https = (label, url) => {
+          if (!/^https:\/\/[^\s@#]+$/.test(url) || url.length > 1024) fail(`${label} must be https`);
+        };
+        limit("description", gpt.description, 1024, false);
+        limit("displayName", gpt.displayName, 30);
+        limit("shortDescription", gpt.shortDescription, 30);
+        limit("longDescription", longDescription, 4000, false);
+        limit("developerName", gpt.developerName, 80);
+        limit("author.name", src.author.name, 120);
+        limit("release notes", src.releaseNotes, 4000, false);
+        if (/\b(MCP|Plugin)\b/i.test(gpt.displayName)) fail("displayName must not add MCP or Plugin");
+        if (src.keywords.length > 25) fail("more than 25 keywords");
+        const categories = ["Productivity", "Creativity", "Developer Tools", "Business & Operations",
+          "Data & Analytics", "Communication", "Education & Research", "Security", "Finance",
+          "Healthcare", "Travel", "Entertainment", "Other"];
+        if (!categories.includes(gpt.category)) fail(`category ${gpt.category} is not one of OpenAI's`);
+        if (gpt.capabilities.length > 20) fail("more than 20 capabilities");
+        for (const capability of gpt.capabilities) limit("capability", capability, 120);
+        if (gpt.defaultPrompts.length > 3) fail("more than three default prompts");
+        if (new Set(gpt.defaultPrompts).size !== gpt.defaultPrompts.length) fail("repeated prompt");
+        for (const prompt of gpt.defaultPrompts) {
+          limit("default prompt", prompt, 128);
+          if (prompt.includes("@")) fail("default prompts must not @mention");
+        }
+        for (const [label, url] of [["homepage", src.homepage], ["author.url", src.author.url],
+          ["supportURL", src.claude.supportUrl], ["privacyPolicyURL", src.claude.privacyPolicyUrl],
+          ["termsOfServiceURL", src.claude.termsOfServiceUrl], ["server", src.server.url],
+          ["authorizationUrl", src.server.authorizationUrl], ["tokenUrl", src.server.tokenUrl]])
+          https(label, url);
+        if (!["cimd", "dcr", "provided"].includes(src.server.clientMode)) fail("bad OAuth client mode");
+        if (!gpt.countries.every((code) => /^[A-Z]{2}$/.test(code))) fail("countries must be ISO codes");
+
+        const luminance = (hex) => {
+          const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+          const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+        };
+        const contrast = (a, b) => {
+          const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+          return (hi + 0.05) / (lo + 0.05);
+        };
+        for (const [color, against] of [[gpt.brandColor, "#FFFFFF"], [gpt.brandColorDark, "#212121"]]) {
+          if (!/^#[0-9A-Fa-f]{6}$/.test(color)) fail(`${color} is not #RRGGBB`);
+          else if (contrast(color, against) < 2) fail(`${color} has under 2:1 contrast with ${against}`);
+        }
+
+        const logo = fs.readFileSync(`${stage}/assets/logo.png`);
+        const width = logo.readUInt32BE(16);
+        const height = logo.readUInt32BE(20);
+        if (logo.toString("latin1", 1, 4) !== "PNG") fail("logo is not a PNG");
+        if (width !== height || width < 48 || width > 4096) fail(`logo is ${width}x${height}`);
+        if (logo.length > 5 * 1024 * 1024) fail("logo is over 5 MiB");
+
+        const { positive, negative } = gpt.testCases;
+        if (positive.length !== 5 || negative.length !== 3) fail("review needs 5 positive, 3 negative");
+        for (const test of [...positive, ...negative]) {
+          limit("test description", test.description, 4000, false);
+          limit("test prompt", test.prompt, 4000, false);
+        }
+        for (const test of positive) {
+          limit("expected_behavior", test.expected_behavior, 4000, false);
+          for (const tool of test.tools_triggered)
+            if (!tools.includes(tool)) fail(`test case names unknown tool ${tool}`);
+        }
+
+        const banned =
+          /₹|\bRs\.?\s*\d|\bINR\b|\bGST\b|\bpric(e|es|ed|ing)\b|\bplans?\b|\bsubscri\w*|\bupgrad\w*|\bcheckout\b|\btrials?\b|\bdiscount\w*|\bpromo\w*|\bpaid\b|\/billing\b/i;
+        const shown = [gpt.displayName, gpt.shortDescription, gpt.description, longDescription,
+          src.releaseNotes, ...gpt.defaultPrompts,
+          ...[...positive, ...negative].flatMap((t) => [t.description, t.prompt, t.expected_behavior ?? ""])];
+        for (const text of shown) {
+          const hit = banned.exec(text);
+          if (hit) fail(`ChatGPT text carries "${hit[0]}": ${text.slice(0, 60)}`);
+        }
+
+        const zip = `dist/vakilat-chatgpt-${src.version}.zip`;
+        const files = ["plugin.json", "mcp.json", "assets/logo.png", "skills/vakilat/SKILL.md",
+          "README.md", "LICENSE.md"];
+        const fixed = new Date("2026-01-01T00:00:00Z");
+        for (const file of files) fs.utimesSync(`${stage}/${file}`, fixed, fixed);
+        execFileSync("zip", ["-X", "-q", `../${zip.slice(5)}`, ...files], {
+          cwd: stage,
+          env: { ...process.env, TZ: "UTC" },
+        });
+        const entries = execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" }).trim().split("\n");
+        if (entries.join() !== files.join()) fail(`zip holds ${entries}`);
+        if (fs.statSync(zip).size > 100 * 1000 * 1000) fail("zip is over 100 MB");
+
+        const count = (text) => `${text.length} characters`;
+        const texts = [
+          `# Vakilat ${src.version}: listing texts`, "",
+          "Built from release/listing.json. Paste these where a portal asks; the zip and the Claude",
+          "manifests already carry them.", "",
+          "## Claude plugin directory", "",
+          `- Display name (${count(src.claude.displayName)}): ${src.claude.displayName}`,
+          `- One-liner (${count(src.claude.oneLiner)}): ${src.claude.oneLiner}`,
+          `- Description (${count(src.claude.description)}): ${src.claude.description}`, "",
+          "## ChatGPT plugin directory", "",
+          `- Display name (${count(gpt.displayName)}): ${gpt.displayName}`,
+          `- Short description (${count(gpt.shortDescription)}): ${gpt.shortDescription}`,
+          `- Description (${count(gpt.description)}): ${gpt.description}`,
+          `- Category: ${gpt.category}`,
+          ...gpt.defaultPrompts.map((prompt) => `- Prompt: ${prompt}`), "",
+          `Long description (${count(longDescription)}):`, "", "```", longDescription, "```", "",
+          "## Release notes", "", src.releaseNotes, "",
+          `## Tools (${tools.length})`, "", tools.map((tool) => `\`${tool}\``).join(", "), "",
+        ];
+        fs.writeFileSync("dist/listing-texts.md", texts.join("\n"));
+        fs.writeFileSync("dist/release-notes.md", `${src.releaseNotes}\n`);
+        const sha = (file) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+        const assets = [zip, "dist/listing-texts.md"];
+        fs.writeFileSync("dist/SHA256SUMS.txt", assets.map((f) => `${sha(f)}  ${f.slice(5)}\n`).join(""));
+
+        for (const message of failures) console.error(`::error::${message}`);
+        if (failures.length > 0) process.exit(1);
+        console.log(`ChatGPT plugin ${src.version}: ${zip} passes the documented limits`);
+        NODE
