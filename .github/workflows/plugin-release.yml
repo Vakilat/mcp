@@ -30,7 +30,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: >-
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag
-          --title "Vakilat $TAG" --notes-file dist/release-notes.md
-          dist/vakilat-chatgpt-*.zip dist/listing-texts.md dist/SHA256SUMS.txt
+        run: |
+          assets=(dist/vakilat-chatgpt-*.zip dist/listing-texts.md dist/SHA256SUMS.txt)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${assets[@]}"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "Vakilat $TAG" --notes-file dist/release-notes.md "${assets[@]}"
+          fi

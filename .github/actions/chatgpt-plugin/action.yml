@@ -156,8 +156,7 @@ runs:
             if (!tools.includes(tool)) fail(`test case names unknown tool ${tool}`);
         }
 
-        const banned =
-          /₹|\bRs\.?\s*\d|\bINR\b|\bGST\b|\bpric(e|es|ed|ing)\b|\bplans?\b|\bsubscri\w*|\bupgrad\w*|\bcheckout\b|\btrials?\b|\bdiscount\w*|\bpromo\w*|\bpaid\b|\/billing\b/i;
+        const banned = new RegExp(gpt.forbidden, "i");
         const shown = [gpt.displayName, gpt.shortDescription, gpt.description, longDescription,
           src.releaseNotes, ...gpt.defaultPrompts,
           ...[...positive, ...negative].flatMap((t) => [t.description, t.prompt, t.expected_behavior ?? ""])];

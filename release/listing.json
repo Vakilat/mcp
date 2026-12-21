@@ -182,6 +182,7 @@
           ]
         }
       ]
-    }
+    },
+    "forbidden": "₹|\\bRs\\.?\\s*\\d|\\bINR\\s*\\d|\\$\\s?\\d|\\+\\s*GST\\b|\\bpric(e|es|ed|ing)\\b|(?<!resolution )\\bplans?\\b|\\bsubscriptions?\\b|\\bupgrad\\w*|\\bcheckout\\b|\\bfree trials?\\b|\\bdiscount\\w*|\\bpromo(s|tional| codes?)?\\b|\\bbilling\\b|\\bpaid (accounts?|tiers?|versions?)\\b|\\bpremium (accounts?|tiers?)\\b"
   }
 }

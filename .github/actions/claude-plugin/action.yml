@@ -89,6 +89,18 @@ runs:
             fail("name, displayName or author changed: rename the live listing in the directory first");
           const shipped = [".claude-plugin", "skills", "README.md", "LICENSE.md"];
           const changed = git("diff", "--name-only", baseRef, "--", ...shipped).trim();
+          const exists = (spec) => {
+            try {
+              execFileSync("git", ["cat-file", "-e", spec], { stdio: "ignore" });
+              return true;
+            } catch {
+              return false;
+            }
+          };
+          const listingAt = `${baseRef}:release/listing.json`;
+          const relisted = exists(listingAt) && git("show", listingAt) !== read("release/listing.json");
+          if (relisted && was.version === src.version)
+            fail("release/listing.json changed without a new version");
           if (changed && was.version === src.version)
             fail(`plugin files changed (${changed.split("\n").join(", ")}) without a new version`);
         }
@@ -102,8 +114,9 @@ runs:
         if (tracked.length > 512) fail(`${tracked.length} files; the directory takes 512`);
         for (const file of tracked) {
           if (!accepted.test(file)) fail(`${file}: the Claude directory refused this file type before`);
-          if (/^(plugin\.json|mcp\.json|\.mcp\.json|assets\/)/.test(file))
-            fail(`${file}: ChatGPT files at the root were refused by the Claude directory`);
+          const chatgptFile = /(^|\/)(\.?mcp|plugin)\.json$/.test(file) && !file.startsWith(".claude-plugin/");
+          if (/^(assets|dist)\//.test(file) || chatgptFile)
+            fail(`${file}: ChatGPT files in the repository were refused by the Claude directory`);
           if (!/\.(png|jpe?g|gif|webp)$/i.test(file) && fs.statSync(file).size >= 256 * 1024)
             fail(`${file} is 256 KiB or more`);
         }
@@ -133,7 +146,7 @@ runs:
         const claudeSections = sections(readme);
         const intro = /\n\nThis repository holds the Vakilat plugin for Claude[\s\S]*?\n\n/;
         if (!intro.test(readme)) fail("README intro paragraph for Claude not found");
-        let gptReadme = readme.replace(intro, `\n\n${gpt.readme.intro.join("\n")}\n\n`);
+        let gptReadme = readme.replace(intro, () => `\n\n${gpt.readme.intro.join("\n")}\n\n`);
         for (const section of gpt.readme.sections) {
           const old = claudeSections[section.replaces];
           if (!old) {
@@ -141,11 +154,12 @@ runs:
             continue;
           }
           const body = `## ${section.heading}\n\n${section.body.join("\n")}\n`;
-          gptReadme = gptReadme.replace(old.replace(/\n*$/, "\n"), body);
+          const before = gptReadme;
+          gptReadme = gptReadme.replace(old.replace(/\n*$/, "\n"), () => body);
+          if (gptReadme === before) fail(`README section "${section.replaces}" was not replaced`);
         }
 
-        const banned =
-          /₹|\bRs\.?\s*\d|\bINR\b|\bGST\b|\bpric(e|es|ed|ing)\b|\bplans?\b|\bsubscri\w*|\bupgrad\w*|\bcheckout\b|\btrials?\b|\bdiscount\w*|\bpromo\w*|\bpaid\b|\/billing\b/i;
+        const banned = new RegExp(gpt.forbidden, "i");
         const bullets = (text) => text.split(/\n(?=- )/).filter((b) => b.startsWith("- ")).map((b) => b.trim());
         for (const section of gpt.readme.sections) {
           const kept = bullets(section.body.join("\n"));
@@ -153,7 +167,7 @@ runs:
             if (!banned.test(bullet) && !kept.includes(bullet))
               fail(`ChatGPT README section "${section.heading}" lost or changed: ${bullet.slice(0, 60)}`);
         }
-        for (const match of gptReadme.match(new RegExp(banned.source, "gi")) ?? [])
+        for (const match of gptReadme.match(new RegExp(gpt.forbidden, "gi")) ?? [])
           fail(`ChatGPT README carries "${match}"`);
         if (banned.test(skill)) fail(`SKILL.md carries "${banned.exec(skill)[0]}", shown in ChatGPT`);
 
