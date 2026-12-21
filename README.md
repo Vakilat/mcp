@@ -63,8 +63,8 @@ All ten tools only read. None of them can change anything in your Vakilat accoun
 
 ## Free use and plans
 
-- Free: full use for 14 days after you create your Vakilat account, then 10 questions a month,
-  which come back on the 1st. A question is every Vakilat tool call made within 10 minutes of
+- Free: 30 questions a day for 14 days after you create your Vakilat account, then 10 questions
+  a month, which come back on the 1st. A question is every Vakilat tool call made within 10 minutes of
   its first. One draft check a month.
 - Vakilat in Claude, Supreme Court: ₹399 + GST a month, on
   [app.vakilat.io/billing](https://app.vakilat.io/billing). Draft checks have no limit.
