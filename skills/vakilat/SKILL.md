@@ -94,6 +94,5 @@ what each tool needs, such as a query, a citation or a quotation.
 - A free Vakilat account has 30 questions a day for its first 14 days, then 10 questions a
   month, and one draft check a month. When a limit is reached, the tool says so and when it lifts; tell the user
   exactly what it says.
-- When a High Court tool says High Court judgments are not part of the account's plan or not
-  open to the account, tell the user exactly what it says, and answer from the Supreme Court
-  tools.
+- When a High Court tool says High Court judgments are not open to the account, tell the user
+  exactly what it says, and answer from the Supreme Court tools.
