@@ -1,8 +1,9 @@
 # Vakilat for AI
 
 Vakilat's tools let the AI assistant you already use search, read and check the judgments of
-the Supreme Court of India. The assistant writes the answer; the tools give it the Court's own
-words, paragraph numbers and links to check them.
+the Supreme Court of India and of the High Courts Vakilat holds. The assistant writes the answer;
+the tools give it each court's own words, paragraph numbers and links to check them. The courts
+held are listed on [vakilat.io/coverage](https://www.vakilat.io/coverage).
 
 This repository holds the Vakilat plugin for Claude: one skill, `skills/vakilat/SKILL.md`, that
 tells Claude when and how to use the tools, and Vakilat's remote MCP server,
@@ -15,14 +16,23 @@ tells Claude when and how to use the tools, and Vakilat's remote MCP server,
 - Word-for-word checks of a quotation against a judgment, and against a named paragraph.
 - A check of every Supreme Court citation in your own draft: whether each judgment exists,
   whether each quotation is word for word in it and in the paragraph your draft names.
-- Later Supreme Court judgments that cite a judgment, with the citing paragraph. These are
-  citations, not treatment labels.
+- High Court judgments, as each court published them, for accounts the High Courts are open
+  to. Since 21 December 2026 Vakilat holds the Gauhati High Court and the High Courts of
+  Manipur, Meghalaya, Sikkim and Tripura, each with its benches, case numbers, CNRs, neutral
+  citations and the court's own law report where it has one.
+- Word-for-word checks of a quotation against a High Court judgment, and a check of every High
+  Court citation in your own draft.
+- Later judgments that cite a judgment, with the citing paragraph. These are citations, not
+  treatment labels.
 - The authorities a judgment cites, as printed in it.
 - The table of old and new criminal code sections: IPC to BNS, CrPC to BNSS and the Indian
   Evidence Act to the BSA.
-- No High Court or tribunal judgments yet.
+- No tribunal judgments, and no judgments of other High Courts yet.
 
-All ten tools only read. None of them can change anything in your Vakilat account.
+All fifteen tools only read: ten for the Supreme Court and five for the High Courts. None of
+them can change anything in your Vakilat account. For accounts the High Courts are open to,
+`read_paragraphs`, `search_within`, `cited_by`, `authorities_cited` and `check_draft` also read
+High Court judgments.
 
 | Tool | What it does |
 | --- | --- |
@@ -34,8 +44,13 @@ All ten tools only read. None of them can change anything in your Vakilat accoun
 | `cited_by` | Lists later judgments that cite a judgment |
 | `authorities_cited` | Lists the authorities a judgment cites |
 | `check_citation` | Checks a citation, and whether a quotation is word for word in it |
-| `check_draft` | Checks every Supreme Court citation and quotation in your own draft |
+| `check_draft` | Checks every Supreme Court and High Court citation and quotation in your own draft |
 | `old_and_new_code` | Maps an IPC, CrPC or Evidence Act section to the BNS, BNSS or BSA, and back |
+| `high_court_courts` | Lists the High Courts Vakilat holds, with their codes, benches and years held |
+| `search_high_court_judgments` | Searches one High Court's judgments, or every North East High Court held |
+| `find_high_court_by_case_number` | Finds High Court judgments by case number within one court, or by CNR |
+| `find_high_court_by_citation` | Finds a High Court judgment by its neutral citation or the court's own law report |
+| `check_high_court_citation` | Checks a High Court citation, and whether a quotation is word for word in it |
 
 ## Connect
 
@@ -60,6 +75,7 @@ All ten tools only read. None of them can change anything in your Vakilat accoun
    - "Check every citation in my draft:" followed by the draft's text.
    - "Which later Supreme Court judgments cite Sushila Aggarwal v. State (NCT of Delhi)?"
    - "What replaced section 438 CrPC, and which judgments discuss section 482 BNSS?"
+   - "Find Gauhati High Court judgments on bail under the NDPS Act since 2020."
 
 ## Free use and plans
 
@@ -68,6 +84,8 @@ All ten tools only read. None of them can change anything in your Vakilat accoun
   its first. One draft check a month.
 - Vakilat in Claude, Supreme Court: ₹399 + GST a month, on
   [app.vakilat.io/billing](https://app.vakilat.io/billing). Draft checks have no limit.
+- High Court judgments: free for every account until 14 January 2027, then in the paid plans
+  that include High Courts, listed on [app.vakilat.io/billing](https://app.vakilat.io/billing).
 - Every account has a daily safety limit, shown with your use on
   [app.vakilat.io/connect](https://app.vakilat.io/connect). When a limit is reached, the tool
   says so and says when it resets, at midnight India time or on the 1st.

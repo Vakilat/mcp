@@ -1,6 +1,6 @@
 {
   "name": "vakilat",
-  "description": "Vakilat for AI assistants: Supreme Court of India judgments, quote checks and the old and new criminal code table.",
+  "description": "Vakilat for AI assistants: Supreme Court of India and High Court judgments, quote checks and the old and new criminal code table.",
   "owner": {
     "name": "NESTCLIP PRIVATE LIMITED",
     "email": "hello@vakilat.io",
@@ -10,7 +10,7 @@
     {
       "name": "vakilat",
       "source": "./",
-      "description": "Search, read and check Supreme Court of India judgments from 1950 with the Vakilat tools. Includes the Vakilat connector.",
+      "description": "Search, read and check the judgments of the Supreme Court of India from 1950 and of the High Courts Vakilat holds with the Vakilat tools. Includes the Vakilat connector.",
       "category": "legal"
     }
   ]
